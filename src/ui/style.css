@@ -56,6 +56,9 @@ footer { position: absolute; left: 26px; bottom: 19px; max-width: calc(100% - 52
 .multimeter .kicker { font-size: 0.75rem; }
 .multimeter output { display: block; margin: 8px 0; padding: 7px; background: #c0d48e; color: #1e2920; font: bold 1.15rem monospace; }
 .meter-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.meter-key { margin-bottom: 6px; font-size: 0.8rem; }
+#hud[data-touch] .meter-key { display: none; }
+.safety-warning { border: 2px solid #ff8969; background: #391f1b; color: #fff1e8; }
 .meter-modes button { pointer-events: auto; padding: 5px 3px; min-height: 40px; font: bold 0.8rem monospace; color: #e9efed; background: #283a42; border-color: #667781; }
 .meter-modes button[aria-pressed="true"] { color: #23160f; background: var(--accent); border-color: var(--accent); }
 #hud[data-touch] .multimeter { right: 16px; top: auto; bottom: calc(97px + env(safe-area-inset-bottom)); }

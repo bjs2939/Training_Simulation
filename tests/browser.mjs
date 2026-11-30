@@ -136,8 +136,13 @@ try {
   await page.getByRole('status').filter({ hasText: 'Fuse access blocked' }).waitFor();
   await prove();
   await use('Check meter', 'Diagnose the fuse');
-  await page.keyboard.press('3');
   await fuse();
+  await use('Test fuse');
+  await page.getByRole('alert').filter({ hasText: 'Fuse test blocked' }).waitFor();
+  await page.keyboard.press('v');
+  assert.equal(await page.getByRole('button', { name: 'Resistance mode' }).getAttribute('aria-pressed'), 'true');
+  await page.keyboard.press('v');
+  assert.equal(await page.getByRole('button', { name: 'Continuity mode' }).getAttribute('aria-pressed'), 'true');
   await use('Test fuse', 'Replace the defective fuse');
   await page.locator('#meter-reading').getByText('OL · OPEN', { exact: true }).waitFor();
   await page.screenshot({ path: 'artifacts/electrical-demo.png' });
@@ -161,14 +166,14 @@ try {
   await use('Verify motor operation');
   await page.getByRole('heading', { name: 'Exercise complete' }).waitFor();
   await page.getByText('8/8', { exact: true }).waitFor();
-  await page.getByText('75%', { exact: true }).waitFor();
+  await page.getByText('70%', { exact: true }).waitFor();
   await page.getByText('Passed · Motor running · Green indicator ON · Red fault cleared.', { exact: true }).waitFor();
   await page.screenshot({ path: 'artifacts/electrical-completion.png' });
   await page.getByRole('button', { name: 'Choose demo' }).click();
   await page.getByLabel('Training demo').selectOption('pump');
   await page.getByRole('heading', { name: 'Pump bay familiarization' }).waitFor();
   assert.deepEqual(errors, []);
-  console.log('Electrical demo: all eight objectives, three meter modes, five blocked attempts, restored motor and module switching.');
+  console.log('Electrical demo: all eight objectives, keyboard meter cycling, fuse warning, six blocked attempts and restored motor.');
 
   await page.goto(prodUrl);
   await page.getByRole('button', { name: 'Start simulation' }).click();
@@ -189,16 +194,15 @@ try {
   });
   await sidebar.goto(devUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
   await sidebar.getByRole('button', { name: 'Start simulation' }).click();
-  await sidebar.getByText('Click and drag to look').waitFor();
+  await sidebar.getByText('Move mouse over the room to look').waitFor();
   const sidebarScene = await sidebar.evaluateHandle(async () => ({
     ...(await import('/tests/browser-scene.ts')),
   }));
   const yaw = await sidebarScene.evaluate(api => api.rotation()[1]);
   await sidebar.mouse.move(400, 340);
-  await sidebar.mouse.down();
-  await sidebar.mouse.move(565, 370, { steps: 6 });
-  await sidebar.mouse.up();
+  await sidebar.mouse.move(430, 345, { steps: 6 });
   await sidebar.waitForFunction(async yaw => Math.abs((await import('/tests/browser-scene.ts')).rotation()[1] - yaw) > 0.025, yaw);
+  await sidebarScene.evaluate(api => api.aim([0.1, 1.68, 2]));
   await sidebar.keyboard.down('Shift');
   await sidebar.keyboard.down('ArrowUp');
   try {
@@ -210,9 +214,15 @@ try {
   await sidebar.keyboard.press('Escape');
   await sidebar.getByRole('heading', { name: 'Session paused' }).waitFor();
   await sidebar.getByRole('button', { name: 'Resume simulation' }).click();
-  await sidebar.getByText('Click and drag to look').waitFor();
+  await sidebar.getByText('Move mouse over the room to look').waitFor();
+  await sidebar.evaluate(() => {
+    Object.defineProperty(document, 'pointerLockElement', { configurable: true, value: document.querySelector('#room') });
+    document.dispatchEvent(new Event('pointerlockchange'));
+  });
+  await sidebar.getByText('Move mouse over the room to look').waitFor({ state: 'hidden' });
+  await sidebar.getByRole('heading', { name: 'Identify the pump' }).waitFor();
   await sidebar.close();
-  console.log('Blocked mouse capture: drag look, Shift + arrows, Escape and resume.');
+  console.log('Mouse capture fallback: button-free look, Shift + arrows, Escape, resume and late capture.');
 
   const mobile = await browser.newPage({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true });
   mobile.setDefaultTimeout(60_000);

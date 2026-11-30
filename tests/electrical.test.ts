@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ElectricalSession } from '../src/training/electrical.ts';
-import { Multimeter } from '../src/training/multimeter.ts';
+import { Multimeter, nextMeterMode } from '../src/training/multimeter.ts';
 
 test('the reusable meter derives readings from its mode and test point', () => {
   const meter = new Multimeter();
+  assert.equal(nextMeterMode('voltage'), 'resistance');
+  assert.equal(nextMeterMode('resistance'), 'continuity');
+  assert.equal(nextMeterMode('continuity'), 'voltage');
   assert.equal(meter.measure({ kind: 'voltage', volts: 12 }), true);
   assert.equal(meter.reading, '12.0 V');
   assert.equal(meter.measure({ kind: 'circuit', ohms: 2.3 }), false);
@@ -43,6 +46,9 @@ test('all eight objectives require their state transitions and report results', 
   assert.equal(run.state.voltageVerified, false);
   run.interact('prove');
   assert.equal(run.state.voltageVerified, true);
+  assert.match(run.interact('fuse'), /Fuse test blocked/);
+  assert.equal(run.fuseVoltageWarning, true);
+  assert.equal(run.state.diagnosed, false);
   run.selectMode('continuity');
   assert.match(run.interact('fuse'), /OL · OPEN/);
   run.interact('fuse');
@@ -61,7 +67,7 @@ test('all eight objectives require their state transitions and report results', 
   assert.equal(run.motorRunning, true);
   assert.match(run.interact('motor'), /Green indicator ON/);
   assert.deepEqual(run.result(), {
-    completed: true, passed: true, score: 75, durationSeconds: 17,
-    objectivesCompleted: 8, incorrectActions: 5,
+    completed: true, passed: true, score: 70, durationSeconds: 17,
+    objectivesCompleted: 8, incorrectActions: 6,
   });
 });

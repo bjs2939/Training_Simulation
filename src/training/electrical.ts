@@ -18,6 +18,7 @@ export class ElectricalSession {
   private readonly tracker = new Progress(objectives.length);
   private step = 0;
   readonly meter = new Multimeter();
+  fuseVoltageWarning = false;
   private equipment = {
     energized: true, locked: false, doorOpen: false, hasMeter: false,
     meterProved: false, voltageTested: false, voltageVerified: false,
@@ -42,6 +43,7 @@ export class ElectricalSession {
   }
 
   interact(action: ElectricalAction): string {
+    this.fuseVoltageWarning = false;
     const objective = objectives.at(this.progress);
     if (!objective) return '';
     const s = this.equipment;
@@ -103,6 +105,10 @@ export class ElectricalSession {
         break;
       case 'fuse':
         if (!s.diagnosed) {
+          if (this.meter.mode === 'voltage') {
+            this.fuseVoltageWarning = true;
+            return block('Fuse test blocked. Never use continuity mode on a potentially live circuit. In this simulation, confirm isolation and select continuity mode to test the fuse.');
+          }
           if (this.meter.mode !== 'continuity') return block('Select continuity mode to test the isolated fuse.');
           this.meter.measure({ kind: 'circuit', ohms: null });
           s.diagnosed = true;

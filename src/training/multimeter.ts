@@ -1,4 +1,9 @@
-export type MeterMode = 'voltage' | 'resistance' | 'continuity';
+export const meterModes = ['voltage', 'resistance', 'continuity'] as const;
+export type MeterMode = typeof meterModes[number];
+
+export function nextMeterMode(mode: MeterMode): MeterMode {
+  return meterModes[(meterModes.indexOf(mode) + 1) % meterModes.length];
+}
 export type Measurement = { kind: 'voltage'; volts: number } | { kind: 'circuit'; ohms: number | null };
 
 export class Multimeter {

@@ -26,9 +26,10 @@ Open the local URL Vite prints in a desktop browser with WebGL enabled. Students
 | Start simulation / Resume simulation | Enter the room and capture the mouse if the browser permits it |
 | WASD or arrows | Walk and strafe |
 | Shift | Hold to sprint at 1.5× your walk speed |
-| Mouse | Look around. If mouse capture is unavailable, click and drag to look. |
+| Mouse | Move to look. If mouse capture is unavailable, keep the cursor over the room. |
 | E | Use the equipment under the crosshair within 3 meters |
 | 1 / 2 / 3 | Select voltage, resistance, or continuity after collecting the Demo 2 meter. Touch users can tap the mode buttons. |
+| V | Cycle voltage → resistance → continuity → voltage after collecting the Demo 2 meter. |
 | Touch | Drag the bottom-left joystick to move, swipe the room to look, and tap Interact or Pause |
 | Escape | Release the cursor and pause |
 | Movement settings | Adjust walk speed and look sensitivity |
@@ -70,7 +71,7 @@ The training session receives equipment action IDs and state. To replace a proce
 
 ## Current limits and next steps
 
-- Keyboard and mouse, drag-to-look, and touch controls are available. Physical mobile devices and non-Chromium browsers need separate verification.
+- Desktop mouse look works with or without pointer lock. Touch users drag to look. Physical mobile devices and non-Chromium browsers need separate verification.
 - Equipment state lives in the active tab. Reloading starts a fresh session.
 - Simulated pressure uses three fixed values. The room supports familiarization and interaction testing. A training expert should define and validate any real maintenance procedure before curriculum use.
 - SCORM packaging, LearnWorlds launch and persistence are future work. Confirm pointer lock in the LMS launch context when that work begins.

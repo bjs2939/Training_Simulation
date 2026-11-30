@@ -13,6 +13,7 @@ export function createInterface(root: HTMLElement) {
       <aside id="multimeter" class="multimeter" aria-label="Digital multimeter" hidden>
         <div class="kicker">DIGITAL MULTIMETER</div>
         <output id="meter-reading" aria-label="Meter reading">—</output>
+        <div class="meter-key"><kbd>V</kbd> Cycle mode</div>
         <div class="meter-modes">
           <button type="button" data-meter-mode="voltage" aria-label="Voltage mode">1 V</button>
           <button type="button" data-meter-mode="resistance" aria-label="Resistance mode">2 Ω</button>
@@ -20,7 +21,8 @@ export function createInterface(root: HTMLElement) {
         </div>
       </aside>
       <p id="feedback" role="status" class="feedback" hidden></p>
-      <footer><span><kbd>WASD</kbd> or <kbd>Arrows</kbd> Walk</span><span><kbd>Shift</kbd> Sprint</span><span id="drag-guide" hidden>Click and drag to look</span><span><kbd>E</kbd> Interact</span><span><kbd>Esc</kbd> Pause</span></footer>
+      <p id="safety-warning" role="alert" class="feedback safety-warning" hidden></p>
+      <footer><span><kbd>WASD</kbd> or <kbd>Arrows</kbd> Walk</span><span><kbd>Shift</kbd> Sprint</span><span id="mouse-guide" hidden>Move mouse over the room to look. Open in a full browser for mouse capture.</span><span><kbd>E</kbd> Interact</span><span><kbd>Esc</kbd> Pause</span></footer>
       <div id="touch-controls" hidden>
         <div id="joystick" role="img" aria-label="Drag the joystick to walk and strafe"><span></span></div>
         <button id="touch-interact" disabled>Interact</button>
@@ -61,6 +63,7 @@ export function createInterface(root: HTMLElement) {
   const restart = find<HTMLButtonElement>('restart');
   const prompt = find('prompt');
   const feedback = find('feedback');
+  const safetyWarning = find('safety-warning');
   const notice = find('notice');
   const reportStatus = find('report-status');
   const interactButton = find<HTMLButtonElement>('touch-interact');
@@ -73,6 +76,7 @@ export function createInterface(root: HTMLElement) {
   function clearFeedback() {
     window.clearTimeout(hideFeedback);
     feedback.hidden = true;
+    safetyWarning.hidden = true;
   }
 
   return {
@@ -116,16 +120,17 @@ export function createInterface(root: HTMLElement) {
       prompt.hidden = !content;
       interactButton.disabled = !name;
     },
-    feedback(message: string) {
+    feedback(message: string, warning = false) {
       clearFeedback();
-      feedback.textContent = message;
-      feedback.hidden = false;
-      hideFeedback = window.setTimeout(clearFeedback, 4300);
+      const banner = warning ? safetyWarning : feedback;
+      banner.hidden = false;
+      banner.textContent = message;
+      hideFeedback = window.setTimeout(clearFeedback, warning ? 8500 : 4300);
     },
-    play(dragLook: boolean, touch: boolean) {
+    play(uncapturedMouse: boolean, touch: boolean) {
       hud.toggleAttribute('data-touch', touch);
       find('touch-controls').hidden = !touch;
-      find('drag-guide').hidden = !dragLook;
+      find('mouse-guide').hidden = !uncapturedMouse;
       veil.hidden = true;
       hud.hidden = false;
     },

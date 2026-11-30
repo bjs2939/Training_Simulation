@@ -56,11 +56,11 @@ export function createPlayer(scene: Scene) {
       touchRight = right;
       touchForward = forward;
     },
-    enable() {
+    enable(attachLookControls = true) {
       enabled = true;
       camera.applyGravity = true;
       camera.needMoveForGravity = true;
-      camera.attachControl(false);
+      if (attachLookControls) camera.attachControl(false);
     },
     disable() {
       enabled = false;

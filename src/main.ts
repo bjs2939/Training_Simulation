@@ -7,7 +7,7 @@ import { initialEquipment, TrainingSession } from './training/session.ts';
 import { createInterface } from './ui/interface.ts';
 import { bindJoystick } from './ui/joystick.ts';
 import { ElectricalSession } from './training/electrical.ts';
-import type { MeterMode } from './training/multimeter.ts';
+import { nextMeterMode, type MeterMode } from './training/multimeter.ts';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#room')!;
@@ -26,22 +26,22 @@ function startApplication(reporter: ResultReporter) {
   const currentSession = () => electricalSelected() ? electricalSession : pumpSession;
   let started = false;
   let active = false;
-  let dragLook = false;
+  let lookMode: 'locked' | 'mouse' | 'touch' = 'locked';
   let touch = coarsePointer.matches;
   let lockTimer: number | undefined;
   function updateSensitivity() {
-    player.camera.angularSensibility = (touch ? 1440 : 7200) / ui.sensitivity.valueAsNumber;
+    player.camera.angularSensibility = (touch ? 1440 : 14400) / ui.sensitivity.valueAsNumber;
   }
 
-  function setActive(value: boolean, useDrag = false) {
-    if (active === value) return;
+  function setActive(value: boolean, mode: typeof lookMode = 'locked') {
+    if (active === value && (!value || lookMode === mode)) return;
     active = value;
-    dragLook = useDrag;
+    lookMode = mode;
     if (active) {
       started = true;
       updateSensitivity();
-      player.enable();
-      ui.play(dragLook, touch);
+      player.enable(lookMode !== 'mouse');
+      ui.play(lookMode === 'mouse', touch);
       canvas.focus();
     } else {
       resetJoystick();
@@ -55,10 +55,10 @@ function startApplication(reporter: ResultReporter) {
     lockTimer = undefined;
   }
 
-  function useDragLook() {
+  function useUncapturedMouse() {
     if (lockTimer === undefined) return;
     clearLockRequest();
-    if (currentSession().current) setActive(true, true);
+    if (currentSession().current) setActive(true, 'mouse');
   }
 
   function pause() {
@@ -70,33 +70,40 @@ function startApplication(reporter: ResultReporter) {
   document.addEventListener('pointerlockchange', () => {
     const locked = document.pointerLockElement === canvas;
     if (locked) {
-      if (lockTimer === undefined || !currentSession().current) {
+      const waitingForCapture = lockTimer !== undefined || (active && lookMode === 'mouse');
+      if (!waitingForCapture || !currentSession().current) {
         document.exitPointerLock();
         return;
       }
       clearLockRequest();
       setActive(true);
-    } else if (!dragLook) {
+    } else if (lookMode === 'locked') {
       setActive(false);
     }
   });
-  document.addEventListener('pointerlockerror', useDragLook);
+  document.addEventListener('pointerlockerror', useUncapturedMouse);
   window.addEventListener('blur', pause);
+  canvas.addEventListener('pointermove', event => {
+    if (!active || lookMode !== 'mouse' || event.pointerType !== 'mouse') return;
+    const range = 2 * Math.PI * 2400 / player.camera.angularSensibility;
+    player.camera.cameraRotation.y += event.movementX * range / canvas.clientWidth;
+    player.camera.cameraRotation.x += event.movementY * range / (2 * canvas.clientHeight);
+  });
 
   async function requestLock(event: MouseEvent) {
     if (lockTimer !== undefined || active || !currentSession().current) return;
     touch = coarsePointer.matches || (event instanceof PointerEvent && event.pointerType === 'touch');
     ui.notice('');
     if (touch) {
-      setActive(true, true);
+      setActive(true, 'touch');
       return;
     }
-    const requestTimer = window.setTimeout(useDragLook, 750);
+    const requestTimer = window.setTimeout(useUncapturedMouse, 750);
     lockTimer = requestTimer;
     try {
       await canvas.requestPointerLock();
     } catch {
-      if (lockTimer === requestTimer) useDragLook();
+      if (lockTimer === requestTimer) useUncapturedMouse();
     }
   }
 
@@ -150,7 +157,7 @@ function startApplication(reporter: ResultReporter) {
     }
     if (event.repeat) return;
     if (event.code === 'KeyE') interact();
-    const mode = meterKeys.get(event.code);
+    const mode = event.code === 'KeyV' ? nextMeterMode(electricalSession.meter.mode) : meterKeys.get(event.code);
     if (mode) selectMeterMode(mode);
   });
 
@@ -158,10 +165,12 @@ function startApplication(reporter: ResultReporter) {
     if (!active) return;
     const session = currentSession();
     let detail: string;
+    let warning = false;
     if (electricalSelected()) {
       const target = room.electrical.targets.aimedAt(scene, player.camera);
       if (!target) return;
       detail = target.use();
+      warning = electricalSession.fuseVoltageWarning;
       ui.meter(electricalSession.state.hasMeter ? electricalSession.meter : undefined);
     } else {
       const target = room.targets.aimedAt(scene, player.camera);
@@ -172,7 +181,7 @@ function startApplication(reporter: ResultReporter) {
     }
     ui.objective(session);
     if (session.current) {
-      ui.feedback(detail);
+      ui.feedback(detail, warning);
       return;
     }
     const finished = session;
