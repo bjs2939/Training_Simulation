@@ -10,19 +10,25 @@ export function createInterface(root: HTMLElement) {
       <span class="crosshair" aria-hidden="true"></span>
       <div id="prompt" class="prompt" hidden></div>
       <p id="feedback" role="status" class="feedback" hidden></p>
-      <footer><span><kbd>WASD</kbd> Move</span><span><kbd>E</kbd> Interact</span><span><kbd>Esc</kbd> Pause</span></footer>
+      <footer><span><kbd>WASD</kbd> or <kbd>Arrows</kbd> Walk</span><span><kbd>Shift</kbd> Sprint</span><span id="drag-guide" hidden>Click and drag to look</span><span><kbd>E</kbd> Interact</span><span><kbd>Esc</kbd> Pause</span></footer>
+      <div id="touch-controls" hidden>
+        <div id="joystick" role="img" aria-label="Drag the joystick to walk and strafe"><span></span></div>
+        <button id="touch-interact" disabled>Interact</button>
+        <button id="touch-pause" class="secondary">Pause</button>
+      </div>
     </section>
     <div class="veil" id="veil">
       <section class="panel" id="menu" aria-labelledby="menu-title">
         <div class="kicker">MECHANICAL SYSTEMS LAB</div>
         <h1 id="menu-title">Pump bay<br>familiarization</h1>
         <p id="menu-copy">Explore a virtual mechanical room and complete five interactions on a fictional pump skid.</p>
-        <div class="controls"><span><kbd>WASD</kbd> Walk</span><span><kbd>Mouse</kbd> Look</span><span><kbd>E</kbd> Interact</span><span><kbd>Esc</kbd> Release cursor</span></div>
-        <details><summary>Movement settings</summary><label>Walk speed <input id="speed" type="range" min="1" max="4" step="0.1" value="2.4"></label>
+        <div class="controls desktop-guide"><span><kbd>WASD</kbd> or <kbd>Arrows</kbd> Walk</span><span><kbd>Shift</kbd> Sprint</span><span><kbd>Mouse</kbd> Look</span><span><kbd>E</kbd> Interact</span><span><kbd>Esc</kbd> Pause</span></div>
+        <p class="touch-guide">Drag the joystick to move and swipe the room to look. Aim at equipment, then tap Interact.</p>
+        <details><summary>Movement settings</summary><label>Walk speed <input id="speed" type="range" min="2" max="8" step="0.1" value="4.8"></label>
         <label>Look sensitivity <input id="sensitivity" type="range" min="1" max="5" step="1" value="3"></label></details>
         <div class="buttons"><button id="launch">Start simulation</button><button id="restart" class="secondary" hidden>Restart session</button></div>
         <p id="notice" role="alert" hidden></p>
-        <small>Fictional training exercise · Desktop keyboard and mouse</small>
+        <small>Fictional training exercise</small>
       </section>
       <section class="panel" id="results" aria-labelledby="result-title" hidden>
         <div class="kicker">SESSION RESULTS</div><h1 id="result-title" tabindex="-1">Exercise complete</h1><p id="result-status"></p>
@@ -41,6 +47,7 @@ export function createInterface(root: HTMLElement) {
   const feedback = find('feedback');
   const notice = find('notice');
   const reportStatus = find('report-status');
+  const interactButton = find<HTMLButtonElement>('touch-interact');
   let hideFeedback: number | undefined;
 
   function clearFeedback() {
@@ -50,6 +57,7 @@ export function createInterface(root: HTMLElement) {
 
   return {
     launch, restart, retry: find<HTMLButtonElement>('retry'),
+    joystick: find('joystick'), interactButton, pauseButton: find<HTMLButtonElement>('touch-pause'),
     speed: find<HTMLInputElement>('speed'), sensitivity: find<HTMLInputElement>('sensitivity'),
     notice(message: string) {
       notice.textContent = message;
@@ -69,9 +77,10 @@ export function createInterface(root: HTMLElement) {
       find('hint').textContent = session.current?.hint ?? '';
     },
     showPrompt(name?: string, verb?: string) {
-      const content = name ? `[ E ]  ${verb}  ·  ${name}` : '';
+      const content = name ? `${hud.hasAttribute('data-touch') ? '' : '[ E ]  '}${verb}  ·  ${name}` : '';
       if (prompt.textContent !== content) prompt.textContent = content;
       prompt.hidden = !content;
+      interactButton.disabled = !name;
     },
     feedback(message: string) {
       clearFeedback();
@@ -79,7 +88,10 @@ export function createInterface(root: HTMLElement) {
       feedback.hidden = false;
       hideFeedback = window.setTimeout(clearFeedback, 4300);
     },
-    play() {
+    play(dragLook: boolean, touch: boolean) {
+      hud.toggleAttribute('data-touch', touch);
+      find('touch-controls').hidden = !touch;
+      find('drag-guide').hidden = !dragLook;
       veil.hidden = true;
       hud.hidden = false;
     },

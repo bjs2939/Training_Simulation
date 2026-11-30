@@ -1,4 +1,4 @@
-import '@babylonjs/core/Cameras/Inputs/freeCameraMouseInput';
+import { FreeCameraMouseInput } from '@babylonjs/core/Cameras/Inputs/freeCameraMouseInput';
 import { UniversalCamera } from '@babylonjs/core/Cameras/universalCamera';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Scene } from '@babylonjs/core/scene';
@@ -11,16 +11,22 @@ export function createPlayer(scene: Scene) {
   camera.minZ = 0.04;
   camera.maxZ = 45;
   camera.inputs.removeByType('FreeCameraKeyboardMoveInput');
-  camera.speed = 2.4;
+  camera.inputs.removeByType('FreeCameraTouchInput');
+  const mouse = camera.inputs.attached.mouse;
+  if (mouse instanceof FreeCameraMouseInput) mouse.touchEnabled = true;
+  camera.speed = 4.8;
   camera.angularSensibility = 2400;
   camera.inertia = 0;
   camera.ellipsoid = new Vector3(0.31, 0.84, 0.31);
   camera.ellipsoidOffset = new Vector3(0, 0, 0);
   camera.checkCollisions = true;
   const keys = new Set<string>();
+  const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight']);
   let enabled = false;
+  let touchRight = 0;
+  let touchForward = 0;
   window.addEventListener('keydown', event => {
-    if (!enabled || !['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) return;
+    if (!enabled || !movementKeys.has(event.code)) return;
     event.preventDefault();
     keys.add(event.code);
   });
@@ -32,11 +38,12 @@ export function createPlayer(scene: Scene) {
 
   scene.onBeforeRenderObservable.add(() => {
     if (!enabled) return;
-    const forward = axis('KeyW', 'ArrowUp', 'KeyS', 'ArrowDown');
-    const right = axis('KeyD', 'ArrowRight', 'KeyA', 'ArrowLeft');
+    const forward = axis('KeyW', 'ArrowUp', 'KeyS', 'ArrowDown') + touchForward;
+    const right = axis('KeyD', 'ArrowRight', 'KeyA', 'ArrowLeft') + touchRight;
     const yaw = camera.rotation.y;
     const seconds = Math.min(scene.getEngine().getDeltaTime(), 50) / 1000;
-    const distance = camera.speed * seconds / (Math.hypot(forward, right) || 1);
+    const sprint = keys.has('ShiftLeft') || keys.has('ShiftRight');
+    const distance = camera.speed * (sprint ? 1.5 : 1) * seconds / Math.max(1, Math.hypot(forward, right));
     camera.cameraDirection.set(
       (Math.sin(yaw) * forward + Math.cos(yaw) * right) * distance,
       0,
@@ -45,6 +52,10 @@ export function createPlayer(scene: Scene) {
   });
   return {
     camera,
+    steer(right: number, forward: number) {
+      touchRight = right;
+      touchForward = forward;
+    },
     enable() {
       enabled = true;
       camera.applyGravity = true;
@@ -54,6 +65,7 @@ export function createPlayer(scene: Scene) {
     disable() {
       enabled = false;
       keys.clear();
+      touchRight = touchForward = 0;
       camera.applyGravity = false;
       camera.needMoveForGravity = false;
       camera.detachControl();

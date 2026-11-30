@@ -104,6 +104,62 @@ try {
   await page.getByRole('button', { name: 'Start simulation' }).waitFor();
   assert.deepEqual(errors, []);
   console.log('Production build: nested-path startup, pointer lock, pause and reset.');
+
+  const sidebar = await browser.newPage({ viewport: { width: 800, height: 650 } });
+  await sidebar.addInitScript(() => {
+    HTMLCanvasElement.prototype.requestPointerLock = () =>
+      Promise.reject(new DOMException('Pointer lock blocked', 'NotAllowedError'));
+  });
+  await sidebar.goto(devUrl);
+  await sidebar.getByRole('button', { name: 'Start simulation' }).click();
+  await sidebar.getByText('Click and drag to look').waitFor();
+  const sidebarScene = await sidebar.evaluateHandle(async () => ({
+    ...(await import('/tests/browser-scene.ts')),
+  }));
+  const yaw = await sidebarScene.evaluate(api => api.rotation()[1]);
+  await sidebar.mouse.move(400, 340);
+  await sidebar.mouse.down();
+  await sidebar.mouse.move(565, 370, { steps: 6 });
+  await sidebar.mouse.up();
+  await sidebar.waitForFunction(async yaw => Math.abs((await import('/tests/browser-scene.ts')).rotation()[1] - yaw) > 0.025, yaw);
+  await sidebar.keyboard.down('Shift');
+  await sidebar.keyboard.down('ArrowUp');
+  try {
+    await sidebar.waitForFunction(async () => (await import('/tests/browser-scene.ts')).position()[2] > -3.5);
+  } finally {
+    await sidebar.keyboard.up('ArrowUp');
+    await sidebar.keyboard.up('Shift');
+  }
+  await sidebar.keyboard.press('Escape');
+  await sidebar.getByRole('heading', { name: 'Session paused' }).waitFor();
+  await sidebar.getByRole('button', { name: 'Resume simulation' }).click();
+  await sidebar.getByText('Click and drag to look').waitFor();
+  await sidebar.close();
+  console.log('Blocked mouse capture: drag look, Shift + arrows, Escape and resume.');
+
+  const mobile = await browser.newPage({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true });
+  await mobile.goto(devUrl);
+  await mobile.getByRole('button', { name: 'Start simulation' }).tap();
+  const pad = await mobile.getByRole('img', { name: 'Drag the joystick to walk and strafe' }).boundingBox();
+  const cdp = await mobile.context().newCDPSession(mobile);
+  const touch = (type, points = []) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+  await touch('touchStart', [{ x: pad.x + pad.width / 2, y: pad.y + 12, id: 1 }]);
+  await mobile.waitForFunction(async () => (await import('/tests/browser-scene.ts')).position()[2] > -4);
+  await touch('touchEnd');
+  const mobileScene = await mobile.evaluateHandle(async () => ({
+    ...(await import('/tests/browser-scene.ts')),
+  }));
+  const mobileYaw = await mobileScene.evaluate(api => api.rotation()[1]);
+  await touch('touchStart', [{ x: 210, y: 400, id: 2 }]);
+  await touch('touchMove', [{ x: 325, y: 410, id: 2 }]);
+  await touch('touchEnd');
+  await mobile.waitForFunction(async yaw => Math.abs((await import('/tests/browser-scene.ts')).rotation()[1] - yaw) > 0.05, mobileYaw);
+  await mobileScene.evaluate(api => api.pose([0.24, 1.68, 1.12], [0.24, 0.22, 2.48]));
+  await mobile.getByRole('button', { name: 'Interact' }).tap();
+  await mobile.getByRole('heading', { name: 'Open the control cabinet' }).waitFor();
+  await mobile.getByRole('button', { name: 'Pause' }).tap();
+  await mobile.getByRole('heading', { name: 'Session paused' }).waitFor();
+  console.log('Mobile emulation: joystick, swipe look, Interact and Pause.');
 } finally {
   await browser?.close();
   await server.close();
