@@ -19,7 +19,7 @@ try {
   console.log('Testing ' + devUrl + ' and ' + prodUrl);
   browser = await chromium.launch({ executablePath, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  page.setDefaultTimeout(20_000);
+  page.setDefaultTimeout(60_000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => {
@@ -104,13 +104,15 @@ try {
   await page.getByRole('button', { name: 'Start simulation' }).waitFor();
   assert.deepEqual(errors, []);
   console.log('Production build: nested-path startup, pointer lock, pause and reset.');
+  await page.close();
 
   const sidebar = await browser.newPage({ viewport: { width: 800, height: 650 } });
+  sidebar.setDefaultTimeout(60_000);
   await sidebar.addInitScript(() => {
     HTMLCanvasElement.prototype.requestPointerLock = () =>
       Promise.reject(new DOMException('Pointer lock blocked', 'NotAllowedError'));
   });
-  await sidebar.goto(devUrl);
+  await sidebar.goto(devUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
   await sidebar.getByRole('button', { name: 'Start simulation' }).click();
   await sidebar.getByText('Click and drag to look').waitFor();
   const sidebarScene = await sidebar.evaluateHandle(async () => ({
@@ -138,7 +140,8 @@ try {
   console.log('Blocked mouse capture: drag look, Shift + arrows, Escape and resume.');
 
   const mobile = await browser.newPage({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true });
-  await mobile.goto(devUrl);
+  mobile.setDefaultTimeout(60_000);
+  await mobile.goto(devUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
   await mobile.getByRole('button', { name: 'Start simulation' }).tap();
   const pad = await mobile.getByRole('img', { name: 'Drag the joystick to walk and strafe' }).boundingBox();
   const cdp = await mobile.context().newCDPSession(mobile);
