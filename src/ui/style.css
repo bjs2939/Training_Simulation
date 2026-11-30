@@ -1,0 +1,49 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+:root { font-family: system-ui, sans-serif; color: #e9efed; background: #10191e; color-scheme: dark; --accent: #ffad72; --muted: #a9babb; }
+body { margin: 0; overflow: hidden; }
+#room { display: block; width: 100vw; height: 100dvh; touch-action: none; }
+.masthead { position: fixed; top: 24px; left: 26px; display: flex; gap: 12px; align-items: center; pointer-events: none; z-index: 2; text-shadow: 0 2px 8px #0b141b; }
+.mark { color: var(--accent); font-size: 27px; }
+.masthead strong { font-size: 20px; letter-spacing: -0.5px; }
+.version, .kicker { font: 700 0.875rem ui-monospace, Consolas, monospace; letter-spacing: 0.13em; }
+.version { color: #d7e2e0; border-left: 1px solid #84989a; padding-left: 12px; }
+.veil { position: fixed; inset: 0; display: grid; align-items: center; justify-items: start; padding: 72px clamp(22px, 7vw, 120px) 24px; overflow: auto;
+  background: linear-gradient(90deg, #0c171ded, #0c171d9e 47%, #0c171d1f 100%); }
+.panel { max-width: 535px; width: 100%; padding: clamp(20px, 3vw, 38px); background: #142229f2; border: 1px solid #40535b; border-top: 3px solid var(--accent); box-shadow: 0 20px 80px #0a1218a0; }
+.kicker { color: var(--accent); }
+h1 { font-size: clamp(2rem, 5vw, 4.1rem); line-height: 0.98; letter-spacing: -0.055em; margin: 18px 0; }
+h2 { margin: 10px 0 4px; font-size: 1.25rem; }
+p { color: #c5d2d0; line-height: 1.5; margin: 0 0 16px; }
+.controls { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 24px 0; font-size: 0.9rem; }
+kbd { display: inline-block; padding: 3px 6px; color: #f3f5ee; background: #283a42; border: 1px solid #617178; border-radius: 3px; font-size: 0.85rem; margin-right: 4px; }
+details { margin-bottom: 20px; color: #d9e4e1; }
+summary { cursor: pointer; }
+label { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+input { accent-color: var(--accent); }
+.buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+button { padding: 11px 16px; background: var(--accent); color: #23160f; border: 1px solid var(--accent); cursor: pointer; font: 700 1rem system-ui, sans-serif; }
+button:hover { filter: brightness(1.12); }
+button:focus-visible, summary:focus-visible, input:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+button:disabled { opacity: 0.55; cursor: default; }
+.secondary { background: #253740; color: #ebf0ef; border-color: #667781; }
+small { display: block; color: var(--muted); margin-top: 18px; }
+#notice, #report-status { color: #ffce9f; margin: 12px 0 0; }
+#hud { pointer-events: none; position: fixed; inset: 0; }
+.objective, .prompt, .feedback, footer { background: #121f26ec; border: 1px solid #596970; }
+.objective { position: absolute; left: 26px; top: 80px; width: min(290px, calc(100vw - 52px)); padding: 15px; border-left: 3px solid var(--accent); }
+.objective p { font-size: 0.9rem; margin: 0; }
+progress { width: 100%; height: 6px; margin-top: 8px; accent-color: var(--accent); }
+.crosshair { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; transform: translate(-50%, -50%); }
+.crosshair::before, .crosshair::after { content: ''; position: absolute; background: #fff; box-shadow: 0 0 3px 1px #263438; }
+.crosshair::before { height: 2px; width: 16px; top: 7px; }
+.crosshair::after { width: 2px; height: 16px; left: 7px; }
+.prompt, .feedback { position: absolute; left: 50%; transform: translateX(-50%); max-width: calc(100% - 32px); width: max-content; padding: 10px 14px; text-align: center; }
+.prompt { top: calc(50% + 29px); color: #fff2dd; }
+.feedback { bottom: 70px; margin: 0; }
+footer { position: absolute; left: 26px; bottom: 19px; padding: 8px 10px; display: flex; gap: 12px; color: #dce7e4; font-size: 0.875rem; }
+dl { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 22px 0; }
+dl div { border-left: 2px solid #62777e; background: #21323a; padding: 10px 12px; }
+dt { color: var(--muted); font-size: 0.9rem; }
+dd { margin: 4px 0 0; font: 700 1.4rem ui-monospace, Consolas, monospace; }
+@media (max-height: 550px) { .objective { top: 63px; padding: 8px; } .masthead { top: 12px; } }

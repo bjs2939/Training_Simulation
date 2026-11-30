@@ -1,0 +1,115 @@
+import type { TrainingSession } from '../training/session.ts';
+import type { SessionResult } from '../integration/results.ts';
+
+export function createInterface(root: HTMLElement) {
+  root.innerHTML = `
+    <header class="masthead"><span class="mark" aria-hidden="true">▦</span><strong>Plant Room</strong><span class="version">PROTOTYPE 0.1</span></header>
+    <section id="hud" hidden aria-label="Training status">
+      <aside class="objective"><div class="kicker" id="progress"></div><progress id="meter"></progress>
+      <h2 id="objective-title"></h2><p id="hint"></p></aside>
+      <span class="crosshair" aria-hidden="true"></span>
+      <div id="prompt" class="prompt" hidden></div>
+      <p id="feedback" role="status" class="feedback" hidden></p>
+      <footer><span><kbd>WASD</kbd> Move</span><span><kbd>E</kbd> Interact</span><span><kbd>Esc</kbd> Pause</span></footer>
+    </section>
+    <div class="veil" id="veil">
+      <section class="panel" id="menu" aria-labelledby="menu-title">
+        <div class="kicker">MECHANICAL SYSTEMS LAB</div>
+        <h1 id="menu-title">Pump bay<br>familiarization</h1>
+        <p id="menu-copy">Explore a virtual mechanical room and complete five interactions on a fictional pump skid.</p>
+        <div class="controls"><span><kbd>WASD</kbd> Walk</span><span><kbd>Mouse</kbd> Look</span><span><kbd>E</kbd> Interact</span><span><kbd>Esc</kbd> Release cursor</span></div>
+        <details><summary>Movement settings</summary><label>Walk speed <input id="speed" type="range" min="1" max="4" step="0.1" value="2.4"></label>
+        <label>Look sensitivity <input id="sensitivity" type="range" min="1" max="5" step="1" value="3"></label></details>
+        <div class="buttons"><button id="launch">Start simulation</button><button id="restart" class="secondary" hidden>Restart session</button></div>
+        <p id="notice" role="alert" hidden></p>
+        <small>Fictional training exercise · Desktop keyboard and mouse</small>
+      </section>
+      <section class="panel" id="results" aria-labelledby="result-title" hidden>
+        <div class="kicker">SESSION RESULTS</div><h1 id="result-title" tabindex="-1">Exercise complete</h1><p id="result-status"></p>
+        <dl id="metrics"></dl><button id="retry">Start a new session</button><p id="report-status" role="status" hidden></p>
+      </section>
+    </div>`;
+
+  const find = <T extends HTMLElement = HTMLElement>(id: string) => root.querySelector<T>('#' + id)!;
+  const veil = find('veil');
+  const hud = find('hud');
+  const menu = find('menu');
+  const results = find('results');
+  const launch = find<HTMLButtonElement>('launch');
+  const restart = find<HTMLButtonElement>('restart');
+  const prompt = find('prompt');
+  const feedback = find('feedback');
+  const notice = find('notice');
+  const reportStatus = find('report-status');
+  let hideFeedback: number | undefined;
+
+  function clearFeedback() {
+    window.clearTimeout(hideFeedback);
+    feedback.hidden = true;
+  }
+
+  return {
+    launch, restart, retry: find<HTMLButtonElement>('retry'),
+    speed: find<HTMLInputElement>('speed'), sensitivity: find<HTMLInputElement>('sensitivity'),
+    notice(message: string) {
+      notice.textContent = message;
+      notice.hidden = !message;
+    },
+    reportError() {
+      reportStatus.textContent = 'The session report could not be delivered.';
+      reportStatus.hidden = false;
+    },
+    objective(session: TrainingSession) {
+      find('progress').textContent = `OBJECTIVE ${Math.min(session.progress + 1, session.total)} / ${session.total}`;
+      const meter = find<HTMLProgressElement>('meter');
+      meter.max = session.total;
+      meter.value = session.progress;
+      meter.setAttribute('aria-label', 'Objectives completed');
+      find('objective-title').textContent = session.current?.title ?? '';
+      find('hint').textContent = session.current?.hint ?? '';
+    },
+    showPrompt(name?: string, verb?: string) {
+      const content = name ? `[ E ]  ${verb}  ·  ${name}` : '';
+      if (prompt.textContent !== content) prompt.textContent = content;
+      prompt.hidden = !content;
+    },
+    feedback(message: string) {
+      clearFeedback();
+      feedback.textContent = message;
+      feedback.hidden = false;
+      hideFeedback = window.setTimeout(clearFeedback, 4300);
+    },
+    play() {
+      veil.hidden = true;
+      hud.hidden = false;
+    },
+    pause(started: boolean) {
+      clearFeedback();
+      hud.hidden = true;
+      results.hidden = true;
+      menu.hidden = false;
+      reportStatus.hidden = true;
+      veil.hidden = false;
+      find('menu-title').innerHTML = started ? 'Session paused' : 'Pump bay<br>familiarization';
+      find('menu-copy').textContent = started
+        ? 'Resume where you left off or reset the room and objectives.'
+        : 'Explore a virtual mechanical room and complete five interactions on a fictional pump skid.';
+      launch.textContent = started ? 'Resume simulation' : 'Start simulation';
+      restart.hidden = !started;
+      if (started) launch.focus();
+    },
+    complete(result: SessionResult, total: number, message: string) {
+      hud.hidden = true;
+      menu.hidden = true;
+      results.hidden = false;
+      veil.hidden = false;
+      find('result-title').focus();
+      find('result-status').textContent = (result.passed ? 'Passed' : 'Below passing score') + ' · ' + message;
+      find('metrics').innerHTML = `
+        <div><dt>Score</dt><dd>${result.score}%</dd></div>
+        <div><dt>Objectives</dt><dd>${result.objectivesCompleted}/${total}</dd></div>
+        <div><dt>Incorrect actions</dt><dd>${result.incorrectActions}</dd></div>
+        <div><dt>Active time</dt><dd>${Math.floor(result.durationSeconds / 60)}m ${result.durationSeconds % 60}s</dd></div>`;
+    },
+  };
+}
