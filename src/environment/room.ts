@@ -11,7 +11,10 @@ import type { Scene } from '@babylonjs/core/scene';
 import { Targets } from '../interaction/targets.ts';
 import { pressure, type EquipmentState } from '../training/session.ts';
 
-export function buildRoom(scene: Scene, state: EquipmentState) {
+import { buildElectricalBay } from './electrical-bay.ts';
+import type { ElectricalSession } from '../training/electrical.ts';
+
+export function buildRoom(scene: Scene, state: EquipmentState, electricalSession: () => ElectricalSession) {
   const targets = new Targets();
   function material(name: string, color: string, shine = 0.13) {
     const result = new StandardMaterial(name, scene);
@@ -228,8 +231,10 @@ export function buildRoom(scene: Scene, state: EquipmentState) {
   } }, wheel, ...spokes);
   targets.add({ action: 'gauge', name: 'PG-101 · Pressure gauge', verb: () => 'Read pressure', use: () => 'Simulated pressure · ' + pressure(state) + ' psi.' }, gauge, dial, needle, ...ticks);
 
+  const electrical = buildElectricalBay(scene, { box, material, pipe, plate }, electricalSession);
   return {
     targets,
+    electrical,
     update(ms: number) {
       const blend = Math.min(1, ms / 115);
       hinge.rotation.y += ((state.cabinetOpen ? 1.85 : 0) - hinge.rotation.y) * blend;

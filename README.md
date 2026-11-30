@@ -8,6 +8,8 @@ Browser-based 3D interactive training simulator for industrial maintenance, safe
 
 **Plant Room** is a first-person mechanical room made from code-generated geometry and materials. The provisional pump bay exercise asks learners to identify a pump, open a cabinet, enable a demo switch, operate a handwheel and read a pressure gauge. The controls and readings belong to fictional equipment. Mr. Canales can use this prototype to review the interface and help choose the real learning objectives for a future module.
 
+Choose **Demo 1 · Pump Inspection** for the original five objectives or **Demo 2 · Electrical Troubleshooting** for the eight-objective WO-202 scenario. Demo 2 adds simulated isolation, meter proving, a cabinet voltage test and recheck, an open-fuse diagnosis, a matching cartridge replacement, and motor verification. It uses fictional components and readings. An electrical safety specialist should review any future curriculum based on it.
+
 ## Run locally
 
 Install Node.js 22.12 or higher with npm. From the repository directory, run:
@@ -26,12 +28,13 @@ Open the local URL Vite prints in a desktop browser with WebGL enabled. Students
 | Shift | Hold to sprint at 1.5× your walk speed |
 | Mouse | Look around. If mouse capture is unavailable, click and drag to look. |
 | E | Use the equipment under the crosshair within 3 meters |
+| 1 / 2 / 3 | Select voltage, resistance, or continuity after collecting the Demo 2 meter. Touch users can tap the mode buttons. |
 | Touch | Drag the bottom-left joystick to move, swipe the room to look, and tap Interact or Pause |
 | Escape | Release the cursor and pause |
 | Movement settings | Adjust walk speed and look sensitivity |
 | Restart session | Reset player position, equipment and objectives |
 
-Each completed objective earns 20 points. Each incorrect action deducts 5 points, with a minimum score of zero. In-world actions change equipment even if they happen out of sequence. Follow the feedback to recover by returning the relevant component to the requested state. Passing requires completing all five objectives with a score of at least 70. The clock counts active play.
+The base score is the percentage of objectives completed. Each incorrect action deducts 5 points, with a minimum score of zero. Pump interactions can change equipment out of sequence. The electrical demo blocks unsafe or out-of-order actions before they change equipment state. Passing requires completing the selected demo with a score of at least 70. The clock counts active play.
 
 ## Checks and build
 
@@ -59,7 +62,7 @@ The browser checks use real input for movement, pointer lock and interaction. A 
 | `src/environment` | Procedural room, meshes, equipment animation and target bindings |
 | `src/player` | First-person camera, movement and collision ellipsoid |
 | `src/interaction` | Distance-limited picking with mesh occlusion and action dispatch |
-| `src/training` | Ordered objectives, state validation, scoring and active time |
+| `src/training` | Ordered objectives, electrical interlocks, reusable multimeter, scoring and active time |
 | `src/integration` | Completion result and replaceable reporting interface |
 | `src/ui` | Menus, controls, objective display, feedback and results |
 

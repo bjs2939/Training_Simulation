@@ -6,6 +6,9 @@ import { createPlayer } from './player/player.ts';
 import { initialEquipment, TrainingSession } from './training/session.ts';
 import { createInterface } from './ui/interface.ts';
 import { bindJoystick } from './ui/joystick.ts';
+import { ElectricalSession } from './training/electrical.ts';
+import type { MeterMode } from './training/multimeter.ts';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#room')!;
 const ui = createInterface(document.querySelector<HTMLElement>('#app')!);
@@ -16,8 +19,11 @@ function startApplication(reporter: ResultReporter) {
   const resetJoystick = bindJoystick(ui.joystick, player.steer);
   const coarsePointer = window.matchMedia('(pointer: coarse)');
   const equipment = initialEquipment();
-  const room = buildRoom(scene, equipment);
-  let session = new TrainingSession();
+  let pumpSession = new TrainingSession();
+  let electricalSession = new ElectricalSession();
+  const room = buildRoom(scene, equipment, () => electricalSession);
+  const electricalSelected = () => ui.demo.value === 'electrical';
+  const currentSession = () => electricalSelected() ? electricalSession : pumpSession;
   let started = false;
   let active = false;
   let dragLook = false;
@@ -40,7 +46,7 @@ function startApplication(reporter: ResultReporter) {
     } else {
       resetJoystick();
       player.disable();
-      if (session.current) ui.pause(started);
+      if (currentSession().current) ui.pause(started);
     }
   }
 
@@ -52,7 +58,7 @@ function startApplication(reporter: ResultReporter) {
   function useDragLook() {
     if (lockTimer === undefined) return;
     clearLockRequest();
-    if (session.current) setActive(true, true);
+    if (currentSession().current) setActive(true, true);
   }
 
   function pause() {
@@ -64,7 +70,7 @@ function startApplication(reporter: ResultReporter) {
   document.addEventListener('pointerlockchange', () => {
     const locked = document.pointerLockElement === canvas;
     if (locked) {
-      if (lockTimer === undefined || !session.current) {
+      if (lockTimer === undefined || !currentSession().current) {
         document.exitPointerLock();
         return;
       }
@@ -78,7 +84,7 @@ function startApplication(reporter: ResultReporter) {
   window.addEventListener('blur', pause);
 
   async function requestLock(event: MouseEvent) {
-    if (lockTimer !== undefined || active || !session.current) return;
+    if (lockTimer !== undefined || active || !currentSession().current) return;
     touch = coarsePointer.matches || (event instanceof PointerEvent && event.pointerType === 'touch');
     ui.notice('');
     if (touch) {
@@ -100,38 +106,73 @@ function startApplication(reporter: ResultReporter) {
   ui.sensitivity.addEventListener('input', updateSensitivity);
   ui.pauseButton.addEventListener('click', pause);
   ui.interactButton.addEventListener('click', interact);
+  ui.bindMeterModes(selectMeterMode);
 
-  function reset() {
-    session = new TrainingSession();
+  function reset(focusLaunch = true) {
+    pumpSession = new TrainingSession();
+    electricalSession = new ElectricalSession();
     Object.assign(equipment, initialEquipment());
     player.reset();
+    if (electricalSelected()) player.camera.setTarget(new Vector3(-3.7, 1.65, -0.35));
     room.update(115);
+    room.electrical.show(electricalSelected());
+    room.electrical.update(135);
     started = false;
     ui.notice('');
-    ui.objective(session);
+    ui.objective(currentSession());
+    ui.meter();
     ui.pause(false);
-    ui.launch.focus();
+    if (focusLaunch) ui.launch.focus();
   }
-  ui.retry.addEventListener('click', reset);
-  ui.restart.addEventListener('click', reset);
+  ui.retry.addEventListener('click', () => reset());
+  ui.restart.addEventListener('click', () => reset());
+  ui.chooseDemo.addEventListener('click', () => {
+    reset(false);
+    ui.demo.focus();
+  });
+  ui.demo.addEventListener('change', () => reset(false));
+
+  function selectMeterMode(mode: MeterMode) {
+    if (!active || !electricalSelected() || !electricalSession.state.hasMeter) return;
+    electricalSession.selectMode(mode);
+    ui.meter(electricalSession.meter);
+    canvas.focus();
+  }
+
+  const meterKeys = new Map<string, MeterMode>([
+    ['Digit1', 'voltage'], ['Digit2', 'resistance'], ['Digit3', 'continuity'],
+  ]);
 
   window.addEventListener('keydown', event => {
     if (event.code === 'Escape' && (active || lockTimer !== undefined)) {
       pause();
       return;
     }
-    if (!event.repeat && event.code === 'KeyE') interact();
+    if (event.repeat) return;
+    if (event.code === 'KeyE') interact();
+    const mode = meterKeys.get(event.code);
+    if (mode) selectMeterMode(mode);
   });
 
   function interact() {
     if (!active) return;
-    const target = room.targets.aimedAt(scene, player.camera);
-    if (!target) return;
-    const detail = target.use();
-    const feedback = session.interact(target.action, equipment);
+    const session = currentSession();
+    let detail: string;
+    if (electricalSelected()) {
+      const target = room.electrical.targets.aimedAt(scene, player.camera);
+      if (!target) return;
+      detail = target.use();
+      ui.meter(electricalSession.state.hasMeter ? electricalSession.meter : undefined);
+    } else {
+      const target = room.targets.aimedAt(scene, player.camera);
+      if (!target) return;
+      detail = target.use();
+      const feedback = pumpSession.interact(target.action, equipment);
+      if (session.current) detail += ' ' + feedback;
+    }
     ui.objective(session);
     if (session.current) {
-      ui.feedback(detail + ' ' + feedback);
+      ui.feedback(detail);
       return;
     }
     const finished = session;
@@ -140,7 +181,7 @@ function startApplication(reporter: ResultReporter) {
     if (document.pointerLockElement === canvas) document.exitPointerLock();
     ui.complete(result, finished.total, detail);
     Promise.resolve().then(() => reporter.report(result)).catch(() => {
-      if (session === finished) ui.reportError();
+      if (currentSession() === finished) ui.reportError();
     });
   }
 
@@ -150,15 +191,16 @@ function startApplication(reporter: ResultReporter) {
     ui.notice('Graphics context lost. Wait for it to recover, or reload the page if the problem persists.');
   });
   canvas.addEventListener('webglcontextrestored', () => ui.notice(''));
-  ui.objective(session);
-  room.update(115);
+  reset(false);
   engine.runRenderLoop(() => {
     const ms = engine.getDeltaTime();
     room.update(ms);
+    if (electricalSelected()) room.electrical.update(ms);
     scene.render();
     if (active) {
-      session.tick(ms);
-      const target = room.targets.aimedAt(scene, player.camera);
+      currentSession().tick(ms);
+      const targets = electricalSelected() ? room.electrical.targets : room.targets;
+      const target = targets.aimedAt(scene, player.camera);
       ui.showPrompt(target?.name, target?.verb());
     }
   });

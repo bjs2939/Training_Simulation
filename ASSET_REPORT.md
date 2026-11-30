@@ -1,5 +1,17 @@
 # Prototype 0.1 asset report
 
+## Demo 2 · Electrical troubleshooting
+
+| Priority | Generated in code | Best upgrade if the demo becomes a real module |
+| --- | --- | --- |
+| 1 | Multimeter housing, LCD, selector, and red and black probes | A reference-accurate meter and probe set with named moving parts. Keep the LCD and measurement logic in code. |
+| 2 | Motor housing, cooling fins, fan and skid | A recognizable motor matching the equipment learners will actually see, with a separate pivoted fan. |
+| 3 | Cabinet, hinged door, disconnect, illuminated lamps, proving unit and internal wiring | Keep interactive geometry and add textured or modeled manufacturer-specific details only after equipment is selected. |
+| 4 | Fuse holder, removable cartridge, spare bins and lock/tag device | Accurate silhouettes and markings if identifying or fitting exact parts becomes a learning objective. |
+| 5 | Door swing, disconnect motion, appearing lock and tag, cartridge removal and insertion, and motor rotation | Hand, probe-contact, and cartridge-handling animations if a later exercise assesses physical technique. |
+
+The electrical demo uses procedural materials and labels. Its red and black probes are part of the meter model, and readings come from selecting a mode and interacting with a labeled point. The player does not place individual probe tips.
+
 | Area | Generated in code | Worth adding later |
 | --- | --- | --- |
 | Mechanical room | Concrete enclosure, service door, floor joints, safety markings, steel beams and fixtures | Tileable concrete, painted steel and rubber textures to add wear and surface detail |

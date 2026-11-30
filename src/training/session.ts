@@ -1,4 +1,4 @@
-import type { SessionResult } from '../integration/results.ts';
+import { Progress } from './progress.ts';
 
 export type EquipmentAction = 'label' | 'cabinet' | 'switch' | 'valve' | 'gauge';
 
@@ -25,34 +25,25 @@ const objectives = [
 ] as const;
 
 export class TrainingSession {
-  private index = 0;
-  private mistakes = 0;
-  private elapsedMs = 0;
+  private readonly tracker = new Progress(objectives.length);
 
-  get current() { return objectives.at(this.index); }
-  get progress() { return this.index; }
+  get current() { return objectives.at(this.progress); }
+  get progress() { return this.tracker.completed; }
   get total() { return objectives.length; }
 
   tick(ms: number) {
-    if (this.current) this.elapsedMs += ms;
+    this.tracker.tick(ms);
   }
 
   interact(action: EquipmentAction, state: EquipmentState) {
     const objective = this.current;
     if (!objective) return '';
     if (action !== objective.action || !objective.valid(state)) {
-      this.mistakes++;
-      return 'Objective still active. ' + objective.hint;
+      return this.tracker.reject('Objective still active. ' + objective.hint);
     }
-    this.index++;
+    this.tracker.completed++;
     return 'Completed · ' + objective.title;
   }
 
-  result(): SessionResult {
-    const completed = !this.current;
-    const score = Math.max(0, this.index * 20 - this.mistakes * 5);
-    return { completed, passed: completed && score >= 70, score,
-      durationSeconds: Math.floor(this.elapsedMs / 1000),
-      objectivesCompleted: this.index, incorrectActions: this.mistakes };
-  }
+  result() { return this.tracker.result(); }
 }

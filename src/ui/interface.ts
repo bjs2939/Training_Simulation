@@ -1,5 +1,6 @@
-import type { TrainingSession } from '../training/session.ts';
 import type { SessionResult } from '../integration/results.ts';
+import type { SessionProgress } from '../training/progress.ts';
+import type { MeterMode, Multimeter } from '../training/multimeter.ts';
 
 export function createInterface(root: HTMLElement) {
   root.innerHTML = `
@@ -9,6 +10,15 @@ export function createInterface(root: HTMLElement) {
       <h2 id="objective-title"></h2><p id="hint"></p></aside>
       <span class="crosshair" aria-hidden="true"></span>
       <div id="prompt" class="prompt" hidden></div>
+      <aside id="multimeter" class="multimeter" aria-label="Digital multimeter" hidden>
+        <div class="kicker">DIGITAL MULTIMETER</div>
+        <output id="meter-reading" aria-label="Meter reading">—</output>
+        <div class="meter-modes">
+          <button type="button" data-meter-mode="voltage" aria-label="Voltage mode">1 V</button>
+          <button type="button" data-meter-mode="resistance" aria-label="Resistance mode">2 Ω</button>
+          <button type="button" data-meter-mode="continuity" aria-label="Continuity mode">3 ▷</button>
+        </div>
+      </aside>
       <p id="feedback" role="status" class="feedback" hidden></p>
       <footer><span><kbd>WASD</kbd> or <kbd>Arrows</kbd> Walk</span><span><kbd>Shift</kbd> Sprint</span><span id="drag-guide" hidden>Click and drag to look</span><span><kbd>E</kbd> Interact</span><span><kbd>Esc</kbd> Pause</span></footer>
       <div id="touch-controls" hidden>
@@ -22,6 +32,12 @@ export function createInterface(root: HTMLElement) {
         <div class="kicker">MECHANICAL SYSTEMS LAB</div>
         <h1 id="menu-title">Pump bay<br>familiarization</h1>
         <p id="menu-copy">Explore a virtual mechanical room and complete five interactions on a fictional pump skid.</p>
+        <label class="demo-select">Training demo
+          <select id="demo">
+            <option value="pump">Demo 1 · Pump Inspection</option>
+            <option value="electrical">Demo 2 · Electrical Troubleshooting</option>
+          </select>
+        </label>
         <div class="controls desktop-guide"><span><kbd>WASD</kbd> or <kbd>Arrows</kbd> Walk</span><span><kbd>Shift</kbd> Sprint</span><span><kbd>Mouse</kbd> Look</span><span><kbd>E</kbd> Interact</span><span><kbd>Esc</kbd> Pause</span></div>
         <p class="touch-guide">Drag the joystick to move and swipe the room to look. Aim at equipment, then tap Interact.</p>
         <details><summary>Movement settings</summary><label>Walk speed <input id="speed" type="range" min="2" max="8" step="0.1" value="4.8"></label>
@@ -32,7 +48,7 @@ export function createInterface(root: HTMLElement) {
       </section>
       <section class="panel" id="results" aria-labelledby="result-title" hidden>
         <div class="kicker">SESSION RESULTS</div><h1 id="result-title" tabindex="-1">Exercise complete</h1><p id="result-status"></p>
-        <dl id="metrics"></dl><button id="retry">Start a new session</button><p id="report-status" role="status" hidden></p>
+        <dl id="metrics"></dl><div class="buttons"><button id="retry">Start a new session</button><button id="choose-demo" class="secondary">Choose demo</button></div><p id="report-status" role="status" hidden></p>
       </section>
     </div>`;
 
@@ -48,6 +64,10 @@ export function createInterface(root: HTMLElement) {
   const notice = find('notice');
   const reportStatus = find('report-status');
   const interactButton = find<HTMLButtonElement>('touch-interact');
+  const demo = find<HTMLSelectElement>('demo');
+  const meterPanel = find('multimeter');
+  const meterReading = find('meter-reading');
+  const meterModes = Array.from(meterPanel.querySelectorAll<HTMLButtonElement>('button'));
   let hideFeedback: number | undefined;
 
   function clearFeedback() {
@@ -57,6 +77,7 @@ export function createInterface(root: HTMLElement) {
 
   return {
     launch, restart, retry: find<HTMLButtonElement>('retry'),
+    demo, chooseDemo: find<HTMLButtonElement>('choose-demo'),
     joystick: find('joystick'), interactButton, pauseButton: find<HTMLButtonElement>('touch-pause'),
     speed: find<HTMLInputElement>('speed'), sensitivity: find<HTMLInputElement>('sensitivity'),
     notice(message: string) {
@@ -67,7 +88,7 @@ export function createInterface(root: HTMLElement) {
       reportStatus.textContent = 'The session report could not be delivered.';
       reportStatus.hidden = false;
     },
-    objective(session: TrainingSession) {
+    objective(session: SessionProgress) {
       find('progress').textContent = `OBJECTIVE ${Math.min(session.progress + 1, session.total)} / ${session.total}`;
       const meter = find<HTMLProgressElement>('meter');
       meter.max = session.total;
@@ -75,6 +96,19 @@ export function createInterface(root: HTMLElement) {
       meter.setAttribute('aria-label', 'Objectives completed');
       find('objective-title').textContent = session.current?.title ?? '';
       find('hint').textContent = session.current?.hint ?? '';
+    },
+    bindMeterModes(select: (mode: MeterMode) => void) {
+      for (const button of meterModes) {
+        button.addEventListener('click', () => select(button.dataset.meterMode as MeterMode));
+      }
+    },
+    meter(value?: Multimeter) {
+      meterPanel.hidden = !value;
+      if (!value) return;
+      if (meterReading.textContent !== value.reading) meterReading.textContent = value.reading;
+      for (const button of meterModes) {
+        button.setAttribute('aria-pressed', String(button.dataset.meterMode === value.mode));
+      }
     },
     showPrompt(name?: string, verb?: string) {
       const content = name ? `${hud.hasAttribute('data-touch') ? '' : '[ E ]  '}${verb}  ·  ${name}` : '';
@@ -106,6 +140,11 @@ export function createInterface(root: HTMLElement) {
       find('menu-copy').textContent = started
         ? 'Resume where you left off or reset the room and objectives.'
         : 'Explore a virtual mechanical room and complete five interactions on a fictional pump skid.';
+      if (!started && demo.value === 'electrical') {
+        find('menu-title').textContent = 'Electrical troubleshooting';
+        find('menu-copy').textContent = 'Respond to work order WO-202, diagnose a faulty fuse, and verify the motor in eight objectives. This fictional exercise uses simulated readings.';
+      }
+      demo.disabled = started;
       launch.textContent = started ? 'Resume simulation' : 'Start simulation';
       restart.hidden = !started;
       if (started) launch.focus();

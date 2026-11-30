@@ -50,6 +50,16 @@ footer { position: absolute; left: 26px; bottom: 19px; max-width: calc(100% - 52
 #joystick span { width: 44px; aspect-ratio: 1; border: 2px solid var(--accent); border-radius: 50%; background: #334a54; transform: translate(var(--stick-x, 0px), var(--stick-y, 0px)); pointer-events: none; }
 #touch-interact { right: calc(20px + env(safe-area-inset-right)); bottom: calc(35px + env(safe-area-inset-bottom)); min-height: 48px; }
 #touch-pause { right: calc(16px + env(safe-area-inset-right)); top: calc(70px + env(safe-area-inset-top)); min-height: 44px; }
+.demo-select { flex-wrap: wrap; margin: 16px 0; }
+.demo-select select { max-width: 100%; padding: 8px; font: inherit; color: #e9efed; background: #253740; border: 1px solid #667781; }
+.multimeter { position: absolute; top: 80px; right: 26px; width: min(220px, 45vw); padding: 10px; background: #17272d; border: 1px solid #f7b44e; }
+.multimeter .kicker { font-size: 0.75rem; }
+.multimeter output { display: block; margin: 8px 0; padding: 7px; background: #c0d48e; color: #1e2920; font: bold 1.15rem monospace; }
+.meter-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.meter-modes button { pointer-events: auto; padding: 5px 3px; min-height: 40px; font: bold 0.8rem monospace; color: #e9efed; background: #283a42; border-color: #667781; }
+.meter-modes button[aria-pressed="true"] { color: #23160f; background: var(--accent); border-color: var(--accent); }
+#hud[data-touch] .multimeter { right: 16px; top: auto; bottom: calc(97px + env(safe-area-inset-bottom)); }
+#hud[data-touch]:has(.multimeter:not([hidden])) .feedback { bottom: calc(238px + env(safe-area-inset-bottom)); }
 @media (pointer: coarse) {
   .desktop-guide { display: none; }
   .touch-guide { display: block; }
