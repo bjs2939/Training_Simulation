@@ -4,6 +4,8 @@ Browser-based 3D interactive training simulator for industrial maintenance, safe
 
 ## Prototype 0.1
 
+[Play the simulator on GitHub Pages](https://bjs2939.github.io/Training_Simulation/)
+
 **Plant Room** is a first-person mechanical room made from code-generated geometry and materials. The provisional pump bay exercise asks learners to identify a pump, open a cabinet, enable a demo switch, operate a handwheel and read a pressure gauge. The controls and readings belong to fictional equipment. Mr. Canales can use this prototype to review the interface and help choose the real learning objectives for a future module.
 
 ## Run locally
