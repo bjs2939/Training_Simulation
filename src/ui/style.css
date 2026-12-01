@@ -45,11 +45,12 @@ footer { position: absolute; left: 26px; bottom: 19px; max-width: calc(100% - 52
 .touch-guide { display: none; }
 #hud[data-touch] footer { display: none; }
 #hud[data-touch] .feedback { bottom: calc(130px + env(safe-area-inset-bottom)); }
-#joystick, #touch-interact, #touch-pause { position: absolute; pointer-events: auto; touch-action: none; user-select: none; }
+#joystick, #touch-interact, #touch-pause, #touch-view { position: absolute; pointer-events: auto; touch-action: none; user-select: none; }
 #joystick { left: calc(20px + env(safe-area-inset-left)); bottom: calc(20px + env(safe-area-inset-bottom)); width: 108px; aspect-ratio: 1; display: grid; place-items: center; border: 2px solid #a9babb; border-radius: 50%; background: #121f26c9; }
 #joystick span { width: 44px; aspect-ratio: 1; border: 2px solid var(--accent); border-radius: 50%; background: #334a54; transform: translate(var(--stick-x, 0px), var(--stick-y, 0px)); pointer-events: none; }
 #touch-interact { right: calc(20px + env(safe-area-inset-right)); bottom: calc(35px + env(safe-area-inset-bottom)); min-height: 48px; }
 #touch-pause { right: calc(16px + env(safe-area-inset-right)); top: calc(70px + env(safe-area-inset-top)); min-height: 44px; }
+#touch-view { right: calc(16px + env(safe-area-inset-right)); top: calc(120px + env(safe-area-inset-top)); min-height: 44px; }
 .demo-select { flex-wrap: wrap; margin: 16px 0; }
 .demo-select select { max-width: 100%; padding: 8px; font: inherit; color: #e9efed; background: #253740; border: 1px solid #667781; }
 .multimeter { position: absolute; top: 80px; right: 26px; width: min(220px, 45vw); padding: 10px; background: #17272d; border: 1px solid #f7b44e; }

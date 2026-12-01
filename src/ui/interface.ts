@@ -22,11 +22,12 @@ export function createInterface(root: HTMLElement) {
       </aside>
       <p id="feedback" role="status" class="feedback" hidden></p>
       <p id="safety-warning" role="alert" class="feedback safety-warning" hidden></p>
-      <footer><span><kbd>WASD</kbd> or <kbd>Arrows</kbd> Walk</span><span><kbd>Shift</kbd> Sprint</span><span id="mouse-guide" hidden>Move mouse over the room to look. Open in a full browser for mouse capture.</span><span><kbd>E</kbd> Interact</span><span><kbd>Esc</kbd> Pause</span></footer>
+      <footer><span><kbd>WASD</kbd> or <kbd>Arrows</kbd> Walk</span><span><kbd>Shift</kbd> Sprint</span><span id="mouse-guide" hidden>Move mouse over the room to look. Open in a full browser for mouse capture.</span><span><kbd>E</kbd> Interact</span><span><kbd>F</kbd> Switch view</span><span><kbd>Esc</kbd> Pause</span></footer>
       <div id="touch-controls" hidden>
         <div id="joystick" role="img" aria-label="Drag the joystick to walk and strafe"><span></span></div>
         <button id="touch-interact" disabled>Interact</button>
         <button id="touch-pause" class="secondary">Pause</button>
+        <button id="touch-view" class="secondary" aria-label="Third-person view" aria-pressed="false">View</button>
       </div>
     </section>
     <div class="veil" id="veil">
@@ -40,7 +41,7 @@ export function createInterface(root: HTMLElement) {
             <option value="electrical">Demo 2 · Electrical Troubleshooting</option>
           </select>
         </label>
-        <div class="controls desktop-guide"><span><kbd>WASD</kbd> or <kbd>Arrows</kbd> Walk</span><span><kbd>Shift</kbd> Sprint</span><span><kbd>Mouse</kbd> Look</span><span><kbd>E</kbd> Interact</span><span><kbd>Esc</kbd> Pause</span></div>
+        <div class="controls desktop-guide"><span><kbd>WASD</kbd> or <kbd>Arrows</kbd> Walk</span><span><kbd>Shift</kbd> Sprint</span><span><kbd>Mouse</kbd> Look</span><span><kbd>E</kbd> Interact</span><span><kbd>F</kbd> Switch view</span><span><kbd>Esc</kbd> Pause</span></div>
         <p class="touch-guide">Drag the joystick to move and swipe the room to look. Aim at equipment, then tap Interact.</p>
         <details><summary>Movement settings</summary><label>Walk speed <input id="speed" type="range" min="2" max="8" step="0.1" value="4.8"></label>
         <label>Look sensitivity <input id="sensitivity" type="range" min="1" max="5" step="1" value="3"></label></details>
@@ -83,6 +84,10 @@ export function createInterface(root: HTMLElement) {
     launch, restart, retry: find<HTMLButtonElement>('retry'),
     demo, chooseDemo: find<HTMLButtonElement>('choose-demo'),
     joystick: find('joystick'), interactButton, pauseButton: find<HTMLButtonElement>('touch-pause'),
+    viewButton: find<HTMLButtonElement>('touch-view'),
+    viewMode(thirdPerson: boolean) {
+      find('touch-view').setAttribute('aria-pressed', String(thirdPerson));
+    },
     speed: find<HTMLInputElement>('speed'), sensitivity: find<HTMLInputElement>('sensitivity'),
     notice(message: string) {
       notice.textContent = message;

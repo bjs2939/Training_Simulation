@@ -112,6 +112,7 @@ function startApplication(reporter: ResultReporter) {
   ui.speed.addEventListener('input', () => player.camera.speed = ui.speed.valueAsNumber);
   ui.sensitivity.addEventListener('input', updateSensitivity);
   ui.pauseButton.addEventListener('click', pause);
+  ui.viewButton.addEventListener('click', toggleView);
   ui.interactButton.addEventListener('click', interact);
   ui.bindMeterModes(selectMeterMode);
 
@@ -120,6 +121,7 @@ function startApplication(reporter: ResultReporter) {
     electricalSession = new ElectricalSession();
     Object.assign(equipment, initialEquipment());
     player.reset();
+    ui.viewMode(false);
     if (electricalSelected()) player.camera.setTarget(new Vector3(-3.7, 1.65, -0.35));
     room.update(115);
     room.electrical.show(electricalSelected());
@@ -150,12 +152,19 @@ function startApplication(reporter: ResultReporter) {
     ['Digit1', 'voltage'], ['Digit2', 'resistance'], ['Digit3', 'continuity'],
   ]);
 
+  function toggleView() {
+    if (!active) return;
+    player.toggleView();
+    ui.viewMode(player.thirdPerson);
+  }
+
   window.addEventListener('keydown', event => {
     if (event.code === 'Escape' && (active || lockTimer !== undefined)) {
       pause();
       return;
     }
     if (event.repeat) return;
+    if (event.code === 'KeyF') toggleView();
     if (event.code === 'KeyE') interact();
     const mode = event.code === 'KeyV' ? nextMeterMode(electricalSession.meter.mode) : meterKeys.get(event.code);
     if (mode) selectMeterMode(mode);
@@ -167,13 +176,13 @@ function startApplication(reporter: ResultReporter) {
     let detail: string;
     let warning = false;
     if (electricalSelected()) {
-      const target = room.electrical.targets.aimedAt(scene, player.camera);
+      const target = room.electrical.targets.aimedAt(scene, player.view, player.camera.position);
       if (!target) return;
       detail = target.use();
       warning = electricalSession.fuseVoltageWarning;
       ui.meter(electricalSession.state.hasMeter ? electricalSession.meter : undefined);
     } else {
-      const target = room.targets.aimedAt(scene, player.camera);
+      const target = room.targets.aimedAt(scene, player.view, player.camera.position);
       if (!target) return;
       detail = target.use();
       const feedback = pumpSession.interact(target.action, equipment);
@@ -209,7 +218,7 @@ function startApplication(reporter: ResultReporter) {
     if (active) {
       currentSession().tick(ms);
       const targets = electricalSelected() ? room.electrical.targets : room.targets;
-      const target = targets.aimedAt(scene, player.camera);
+      const target = targets.aimedAt(scene, player.view, player.camera.position);
       ui.showPrompt(target?.name, target?.verb());
     }
   });

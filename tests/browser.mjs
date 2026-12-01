@@ -48,6 +48,26 @@ try {
     await page.keyboard.up('w');
   }
   assert.ok(Math.abs((await position())[1] - 1.68) < 0.04);
+  await pose([0, 1.68, -2.8], [0, 1.55, 2]);
+  await page.keyboard.press('f');
+  await page.waitForFunction(api => api.technician().visible, scene);
+  const technicianHeight = await scene.evaluate(api => api.technicianReady());
+  assert.ok(technicianHeight > 1.2 && technicianHeight < 2.2, 'Rendered technician height: ' + technicianHeight);
+  await page.keyboard.down('w');
+  try {
+    await page.waitForFunction(api => api.technician().clip === 'Walking', scene);
+    await page.screenshot({ path: 'artifacts/third-person.png' });
+    await page.keyboard.down('Shift');
+    await page.waitForFunction(api => api.technician().clip === 'Running', scene);
+  } finally {
+    await page.keyboard.up('Shift');
+    await page.keyboard.up('w');
+  }
+  await page.waitForFunction(api => !api.technician().clip, scene);
+  await page.keyboard.press('f');
+  assert.deepEqual(await scene.evaluate(api => api.technician()), {
+    view: 'technician', visible: false, clip: undefined,
+  });
   await page.mouse.move(640, 400);
   const beforeLook = await scene.evaluate(api => api.rotation());
   await page.mouse.move(720, 415);

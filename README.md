@@ -28,6 +28,7 @@ Open the local URL Vite prints in a desktop browser with WebGL enabled. Students
 | Shift | Hold to sprint at 1.5× your walk speed |
 | Mouse | Move to look. If mouse capture is unavailable, keep the cursor over the room. |
 | E | Use the equipment under the crosshair within 3 meters |
+| F | Toggle first-person and third-person view. On touch, tap View. The technician walks or runs with movement. |
 | 1 / 2 / 3 | Select voltage, resistance, or continuity after collecting the Demo 2 meter. Touch users can tap the mode buttons. |
 | V | Cycle voltage → resistance → continuity → voltage after collecting the Demo 2 meter. |
 | Touch | Drag the bottom-left joystick to move, swipe the room to look, and tap Interact or Pause |

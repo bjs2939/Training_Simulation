@@ -1,5 +1,7 @@
 import { FreeCameraMouseInput } from '@babylonjs/core/Cameras/Inputs/freeCameraMouseInput';
 import { UniversalCamera } from '@babylonjs/core/Cameras/universalCamera';
+import { TargetCamera } from '@babylonjs/core/Cameras/targetCamera';
+import { Ray } from '@babylonjs/core/Culling/ray';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Scene } from '@babylonjs/core/scene';
 
@@ -20,6 +22,14 @@ export function createPlayer(scene: Scene) {
   camera.ellipsoid = new Vector3(0.31, 0.84, 0.31);
   camera.ellipsoidOffset = new Vector3(0, 0, 0);
   camera.checkCollisions = true;
+  const chase = new TargetCamera('third-person camera', start.clone(), scene);
+  chase.minZ = camera.minZ;
+  chase.maxZ = camera.maxZ;
+  chase.fov = 1.04;
+  let thirdPerson = false;
+  const previousPosition = start.clone();
+  let avatar: Awaited<ReturnType<typeof import('./technician.ts').loadTechnician>>;
+  let loadingAvatar: Promise<void> | undefined;
   const keys = new Set<string>();
   const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight']);
   let enabled = false;
@@ -37,9 +47,8 @@ export function createPlayer(scene: Scene) {
   }
 
   scene.onBeforeRenderObservable.add(() => {
-    if (!enabled) return;
-    const forward = axis('KeyW', 'ArrowUp', 'KeyS', 'ArrowDown') + touchForward;
-    const right = axis('KeyD', 'ArrowRight', 'KeyA', 'ArrowLeft') + touchRight;
+    const forward = enabled ? axis('KeyW', 'ArrowUp', 'KeyS', 'ArrowDown') + touchForward : 0;
+    const right = enabled ? axis('KeyD', 'ArrowRight', 'KeyA', 'ArrowLeft') + touchRight : 0;
     const yaw = camera.rotation.y;
     const seconds = Math.min(scene.getEngine().getDeltaTime(), 50) / 1000;
     const sprint = keys.has('ShiftLeft') || keys.has('ShiftRight');
@@ -49,9 +58,53 @@ export function createPlayer(scene: Scene) {
       0,
       (Math.cos(yaw) * forward - Math.sin(yaw) * right) * distance,
     );
+    if (thirdPerson) {
+      // The controller still owns collisions and input while the chase camera renders.
+      camera.update();
+      const eye = camera.position;
+      const facing = camera.rotation.y;
+      const pitch = camera.rotation.x;
+      const viewForward = new Vector3(Math.sin(facing) * Math.cos(pitch), -Math.sin(pitch), Math.cos(facing) * Math.cos(pitch));
+      const shoulder = new Vector3(Math.cos(facing) * 0.65, 0.27, -Math.sin(facing) * 0.65);
+      const offset = viewForward.scale(-3.15).addInPlace(shoulder);
+      const distance = offset.length();
+      const obstruction = scene.pickWithRay(new Ray(eye, offset.scale(1 / distance), distance),
+        mesh => mesh.checkCollisions && mesh.isEnabled());
+      const clearance = obstruction?.hit ? Math.max(0, obstruction.distance - 0.20) : distance;
+      chase.position.copyFrom(eye).addInPlace(offset.scale(clearance / distance));
+      chase.setTarget(eye.add(viewForward.scale(5)));
+      if (avatar) {
+        avatar.root.setEnabled(clearance > 0.65);
+        avatar.root.position.copyFrom(eye);
+        avatar.root.position.y -= 1.68;
+        const dx = eye.x - previousPosition.x;
+        const dz = eye.z - previousPosition.z;
+        const moving = enabled && (forward !== 0 || right !== 0) && Math.hypot(dx, dz) > seconds * 0.12;
+        avatar.root.rotation.y = moving ? Math.atan2(dx, dz) : facing;
+        avatar.animate(moving ? (sprint ? 'run' : 'walk') : 'idle');
+      }
+    }
+    previousPosition.copyFrom(camera.position);
   });
   return {
     camera,
+    get view() { return thirdPerson ? chase : camera; },
+    get thirdPerson() { return thirdPerson; },
+    toggleView() {
+      thirdPerson = !thirdPerson;
+      scene.activeCamera = thirdPerson ? chase : camera;
+      if (!thirdPerson) {
+        avatar?.root.setEnabled(false);
+        avatar?.animate('idle');
+        return;
+      }
+      loadingAvatar ??= import('./technician.ts').then(async ({ loadTechnician }) => {
+        avatar = await loadTechnician(scene);
+      }).catch(error => {
+        loadingAvatar = undefined;
+        console.error('Could not load the technician model.', error);
+      });
+    },
     steer(right: number, forward: number) {
       touchRight = right;
       touchForward = forward;
@@ -73,7 +126,9 @@ export function createPlayer(scene: Scene) {
       camera.cameraRotation.set(0, 0);
     },
     reset() {
+      if (thirdPerson) this.toggleView();
       camera.position.copyFrom(start);
+      previousPosition.copyFrom(start);
       camera.rotation.copyFrom(heading);
     },
   };
